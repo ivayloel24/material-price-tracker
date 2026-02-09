@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Electronics - Commodity Price Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        select {
+            padding: 10px 15px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            background: white;
+        }
+
+        .timestamp {
+            margin-left: auto;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .metric-change {
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .metric-change.positive {
+            color: #27ae60;
+        }
+
+        .metric-change.negative {
+            color: #e74c3c;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .cost-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .cost-summary h3 {
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .cost-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .cost-row:last-child {
+            border-bottom: none;
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-top: 10px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .material-icon {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .material-copper { background: linear-gradient(135deg, #d4a574 0%, #b87333 100%); }
+        .material-tin { background: linear-gradient(135deg, #c0c0c0 0%, #808080 100%); }
+        .material-silver { background: linear-gradient(135deg, #f0f0f0 0%, #c0c0c0 100%); }
+        .material-gold { background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%); }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .timestamp {
+                margin-left: 0;
+                margin-top: 10px;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏭 Commodity Price Tracker</h1>
+            <p class="subtitle">Smart Home Electronics Raw Materials</p>
+        </header>
+
+        <div class="controls">
+            <button onclick="refreshData()">🔄 Refresh Data</button>
+            <button onclick="exportToJSON()">📥 Export JSON</button>
+            <button onclick="exportToCSV()">📊 Export CSV</button>
+            <select id="deviceType" onchange="updateDeviceType()">
+                <option value="thermostat">Smart Thermostat</option>
+                <option value="speaker">Smart Speaker</option>
+                <option value="camera">Smart Camera</option>
+                <option value="hub">Smart Hub</option>
+            </select>
+            <div class="timestamp" id="timestamp">Last updated: --</div>
+        </div>
+
+        <div class="content">
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Loading commodity data...</p>
+            </div>
+
+            <div id="mainContent" style="display: none;">
+                <!-- Metrics Overview -->
+                <div class="metrics-grid" id="metricsGrid"></div>
+
+                <!-- Price Comparison Chart -->
+                <div class="section">
+                    <h2 class="section-title">📊 Price Trends</h2>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Price Comparison Table -->
+                <div class="section">
+                    <h2 class="section-title">📈 Price Comparison</h2>
+                    <table id="priceTable">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Current Month (USD/kg)</th>
+                                <th>Previous Month (USD/kg)</th>
+                                <th>Same Month Last Year</th>
+                                <th>Change vs Previous</th>
+                                <th>Change vs Last Year</th>
+                            </tr>
+                        </thead>
+                        <tbody id="priceTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Predictions -->
+                <div class="section">
+                    <h2 class="section-title">🔮 Next Month Predictions</h2>
+                    <table id="predictionsTable">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Current Price (USD/kg)</th>
+                                <th>Predicted Price (USD/kg)</th>
+                                <th>Expected Change</th>
+                            </tr>
+                        </thead>
+                        <tbody id="predictionsTableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Cost Impact -->
+                <div class="section">
+                    <h2 class="section-title">💰 Manufacturing Cost Impact</h2>
+                    <div class="cost-summary" id="costSummary"></div>
+                    
+                    <table id="costBreakdownTable">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Quantity (kg)</th>
+                                <th>Current Price/kg</th>
+                                <th>Current Cost</th>
+                                <th>Predicted Price/kg</th>
+                                <th>Predicted Cost</th>
+                                <th>Change</th>
+                            </tr>
+                        </thead>
+                        <tbody id="costBreakdownBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Production Volume Impact -->
+                <div class="section">
+                    <h2 class="section-title">🏭 Production Volume Impact</h2>
+                    <div class="chart-container">
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let commodityData = null;
+        let priceChart = null;
+        let volumeChart = null;
+
+        // Device material requirements
+        const deviceMaterials = {
+            thermostat: {
+                name: 'Smart Thermostat',
+                Copper: 0.5,
+                Tin: 0.05,
+                Silver: 0.002,
+                Gold: 0.0005
+            },
+            speaker: {
+                name: 'Smart Speaker',
+                Copper: 0.3,
+                Tin: 0.04,
+                Silver: 0.001,
+                Gold: 0.0003
+            },
+            camera: {
+                name: 'Smart Camera',
+                Copper: 0.4,
+                Tin: 0.06,
+                Silver: 0.0015,
+                Gold: 0.0004
+            },
+            hub: {
+                name: 'Smart Hub',
+                Copper: 0.6,
+                Tin: 0.07,
+                Silver: 0.0025,
+                Gold: 0.0006
+            }
+        };
+
+        let currentDevice = 'thermostat';
+
+        // Generate realistic mock data
+        function generateMockData() {
+            const now = new Date();
+            const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const sameMonthLastYear = new Date(now.getFullYear() - 1, now.getMonth(), 1);
+
+            const basePrices = {
+                Copper: 13.0,      // Current Jan 2026: $6.00/lb = $13.23/kg
+                Tin: 55.0,         // Current Jan 2026: $55,000/tonne
+                Silver: 3700.0,    // Current Jan 2026: $115/troy oz = $3,696/kg
+                Gold: 172000.0     // Current Jan 2026: $5,350/troy oz = $172,000/kg
+            };
+
+            const data = {
+                timestamp: now.toISOString(),
+                materials: []
+            };
+
+            for (const [material, basePrice] of Object.entries(basePrices)) {
+                let multipliers;
+                
+                if (material === 'Copper') {
+                    // Copper: +41.75% YoY rally
+                    multipliers = [0.708, 0.800, 0.920, 0.999, 1.00];
+                } else if (material === 'Tin') {
+                    // Tin: +85.85% YoY explosive rally
+                    multipliers = [0.538, 0.655, 0.873, 0.999, 1.00];
+                } else if (material === 'Silver') {
+                    // Silver: +258% YoY historic rally
+                    multipliers = [0.279, 0.541, 0.757, 0.999, 1.00];
+                } else {
+                    // Gold: +86% YoY strong rally
+                    multipliers = [0.538, 0.686, 0.837, 0.999, 1.00];
+                }
+
+                const prices = multipliers.map(m => basePrice * m * (1 + (Math.random() - 0.5) * 0.02));
+
+                data.materials.push({
+                    name: material,
+                    sameMonthLastYear: parseFloat(prices[0].toFixed(2)),
+                    threeMonthsAgo: parseFloat(prices[1].toFixed(2)),
+                    twoMonthsAgo: parseFloat(prices[2].toFixed(2)),
+                    previousMonth: parseFloat(prices[3].toFixed(2)),
+                    currentMonth: parseFloat(prices[4].toFixed(2))
+                });
+            }
+
+            return data;
+        }
+
+        // Calculate predictions using linear regression
+        function calculatePredictions(materialData) {
+            const predictions = {};
+
+            materialData.forEach(material => {
+                const prices = [
+                    material.twoMonthsAgo,
+                    material.previousMonth,
+                    material.currentMonth
+                ];
+
+                const n = prices.length;
+                const x = [0, 1, 2];
+                const sumX = x.reduce((a, b) => a + b, 0);
+                const sumY = prices.reduce((a, b) => a + b, 0);
+                const sumXY = x.reduce((sum, xi, i) => sum + xi * prices[i], 0);
+                const sumX2 = x.reduce((sum, xi) => sum + xi * xi, 0);
+
+                const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+                const intercept = (sumY - slope * sumX) / n;
+
+                const prediction = slope * 3 + intercept;
+                predictions[material.name] = parseFloat(prediction.toFixed(2));
+            });
+
+            return predictions;
+        }
+
+        // Calculate cost impact
+        function calculateCostImpact(materialData, predictions, deviceType) {
+            const materials = deviceMaterials[deviceType];
+            let currentCost = 0;
+            let predictedCost = 0;
+
+            const breakdown = [];
+
+            materialData.forEach(material => {
+                const quantity = materials[material.name] || 0;
+                const currentPrice = material.currentMonth;
+                const predictedPrice = predictions[material.name];
+
+                const currentMaterialCost = currentPrice * quantity;
+                const predictedMaterialCost = predictedPrice * quantity;
+
+                currentCost += currentMaterialCost;
+                predictedCost += predictedMaterialCost;
+
+                breakdown.push({
+                    material: material.name,
+                    quantity: quantity,
+                    currentPrice: currentPrice,
+                    currentCost: currentMaterialCost,
+                    predictedPrice: predictedPrice,
+                    predictedCost: predictedMaterialCost
+                });
+            });
+
+            const percentChange = ((predictedCost - currentCost) / currentCost) * 100;
+
+            return {
+                currentCost: parseFloat(currentCost.toFixed(2)),
+                predictedCost: parseFloat(predictedCost.toFixed(2)),
+                percentChange: parseFloat(percentChange.toFixed(2)),
+                breakdown: breakdown
+            };
+        }
+
+        // Update metrics display
+        function updateMetrics(materialData) {
+            const metricsGrid = document.getElementById('metricsGrid');
+            metricsGrid.innerHTML = '';
+
+            materialData.forEach(material => {
+                const changeVsPrev = ((material.currentMonth - material.previousMonth) / material.previousMonth) * 100;
+                const changeVsLastYear = ((material.currentMonth - material.sameMonthLastYear) / material.sameMonthLastYear) * 100;
+
+                const card = document.createElement('div');
+                card.className = 'metric-card';
+                card.innerHTML = `
+                    <div class="metric-label">
+                        <span class="material-icon material-${material.name.toLowerCase()}"></span>
+                        ${material.name}
+                    </div>
+                    <div class="metric-value">$${material.currentMonth.toLocaleString()}</div>
+                    <div class="metric-change ${changeVsPrev >= 0 ? 'positive' : 'negative'}">
+                        ${changeVsPrev >= 0 ? '↑' : '↓'} ${Math.abs(changeVsPrev).toFixed(2)}% vs previous month
+                    </div>
+                    <div class="metric-change ${changeVsLastYear >= 0 ? 'positive' : 'negative'}">
+                        ${changeVsLastYear >= 0 ? '↑' : '↓'} ${Math.abs(changeVsLastYear).toFixed(2)}% vs last year
+                    </div>
+                `;
+                metricsGrid.appendChild(card);
+            });
+        }
+
+        // Update price table
+        function updatePriceTable(materialData) {
+            const tbody = document.getElementById('priceTableBody');
+            tbody.innerHTML = '';
+
+            materialData.forEach(material => {
+                const changeVsPrev = ((material.currentMonth - material.previousMonth) / material.previousMonth) * 100;
+                const changeVsLastYear = ((material.currentMonth - material.sameMonthLastYear) / material.sameMonthLastYear) * 100;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <span class="material-icon material-${material.name.toLowerCase()}"></span>
+                        <strong>${material.name}</strong>
+                    </td>
+                    <td>$${material.currentMonth.toLocaleString()}</td>
+                    <td>$${material.previousMonth.toLocaleString()}</td>
+                    <td>$${material.sameMonthLastYear.toLocaleString()}</td>
+                    <td class="${changeVsPrev >= 0 ? 'positive' : 'negative'}">
+                        ${changeVsPrev >= 0 ? '+' : ''}${changeVsPrev.toFixed(2)}%
+                    </td>
+                    <td class="${changeVsLastYear >= 0 ? 'positive' : 'negative'}">
+                        ${changeVsLastYear >= 0 ? '+' : ''}${changeVsLastYear.toFixed(2)}%
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update predictions table
+        function updatePredictionsTable(materialData, predictions) {
+            const tbody = document.getElementById('predictionsTableBody');
+            tbody.innerHTML = '';
+
+            materialData.forEach(material => {
+                const predicted = predictions[material.name];
+                const change = ((predicted - material.currentMonth) / material.currentMonth) * 100;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <span class="material-icon material-${material.name.toLowerCase()}"></span>
+                        <strong>${material.name}</strong>
+                    </td>
+                    <td>$${material.currentMonth.toLocaleString()}</td>
+                    <td>$${predicted.toLocaleString()}</td>
+                    <td class="${change >= 0 ? 'positive' : 'negative'}">
+                        ${change >= 0 ? '+' : ''}${change.toFixed(2)}%
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update cost summary
+        function updateCostSummary(costImpact) {
+            const deviceName = deviceMaterials[currentDevice].name;
+            const costSummary = document.getElementById('costSummary');
+            
+            const impactSign = costImpact.percentChange >= 0 ? '+' : '';
+            const impactAmount = Math.abs(costImpact.predictedCost - costImpact.currentCost).toFixed(2);
+            
+            costSummary.innerHTML = `
+                <h3>${deviceName} - Material Cost Summary</h3>
+                <div class="cost-row">
+                    <span>Current Material Cost:</span>
+                    <span>$${costImpact.currentCost.toFixed(2)}</span>
+                </div>
+                <div class="cost-row">
+                    <span>Predicted Material Cost (Next Month):</span>
+                    <span>$${costImpact.predictedCost.toFixed(2)}</span>
+                </div>
+                <div class="cost-row">
+                    <span>Expected Change:</span>
+                    <span>${impactSign}${costImpact.percentChange.toFixed(2)}% (${impactSign}$${impactAmount})</span>
+                </div>
+            `;
+        }
+
+        // Update cost breakdown table
+        function updateCostBreakdown(breakdown) {
+            const tbody = document.getElementById('costBreakdownBody');
+            tbody.innerHTML = '';
+
+            breakdown.forEach(item => {
+                const change = ((item.predictedCost - item.currentCost) / item.currentCost) * 100;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <span class="material-icon material-${item.material.toLowerCase()}"></span>
+                        <strong>${item.material}</strong>
+                    </td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.currentPrice.toLocaleString()}</td>
+                    <td>$${item.currentCost.toFixed(4)}</td>
+                    <td>$${item.predictedPrice.toLocaleString()}</td>
+                    <td>$${item.predictedCost.toFixed(4)}</td>
+                    <td class="${change >= 0 ? 'positive' : 'negative'}">
+                        ${change >= 0 ? '+' : ''}${change.toFixed(2)}%
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Create price chart
+        function createPriceChart(materialData) {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+
+            if (priceChart) {
+                priceChart.destroy();
+            }
+
+            const labels = ['Same Month Last Year', '3 Months Ago', '2 Months Ago', 'Previous Month', 'Current Month'];
+            const datasets = materialData.map((material, index) => {
+                const colors = ['#b87333', '#808080', '#c0c0c0', '#ffd700'];
+                return {
+                    label: material.name,
+                    data: [
+                        material.sameMonthLastYear,
+                        material.threeMonthsAgo,
+                        material.twoMonthsAgo,
+                        material.previousMonth,
+                        material.currentMonth
+                    ],
+                    borderColor: colors[index],
+                    backgroundColor: colors[index] + '20',
+                    tension: 0.4,
+                    fill: true
+                };
+            });
+
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Commodity Price Trends (USD per kg)'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create volume impact chart
+        function createVolumeChart(costImpact) {
+            const ctx = document.getElementById('volumeChart').getContext('2d');
+
+            if (volumeChart) {
+                volumeChart.destroy();
+            }
+
+            const volumes = [1000, 5000, 10000, 50000, 100000];
+            const costDiff = costImpact.predictedCost - costImpact.currentCost;
+            const impacts = volumes.map(v => v * costDiff);
+
+            volumeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: volumes.map(v => v.toLocaleString() + ' units'),
+                    datasets: [{
+                        label: 'Cost Impact ($)',
+                        data: impacts,
+                        backgroundColor: impacts.map(i => i >= 0 ? 'rgba(231, 76, 60, 0.7)' : 'rgba(39, 174, 96, 0.7)'),
+                        borderColor: impacts.map(i => i >= 0 ? 'rgba(231, 76, 60, 1)' : 'rgba(39, 174, 96, 1)'),
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: 'Production Volume Cost Impact (Current vs Predicted)'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Refresh data
+        function refreshData() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('mainContent').style.display = 'none';
+
+            setTimeout(() => {
+                commodityData = generateMockData();
+                const predictions = calculatePredictions(commodityData.materials);
+                const costImpact = calculateCostImpact(commodityData.materials, predictions, currentDevice);
+
+                updateMetrics(commodityData.materials);
+                updatePriceTable(commodityData.materials);
+                updatePredictionsTable(commodityData.materials, predictions);
+                updateCostSummary(costImpact);
+                updateCostBreakdown(costImpact.breakdown);
+                createPriceChart(commodityData.materials);
+                createVolumeChart(costImpact);
+
+                document.getElementById('timestamp').textContent = 
+                    'Last updated: ' + new Date().toLocaleString();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'block';
+            }, 500);
+        }
+
+        // Update device type
+        function updateDeviceType() {
+            currentDevice = document.getElementById('deviceType').value;
+            refreshData();
+        }
+
+        // Export to JSON
+        function exportToJSON() {
+            const predictions = calculatePredictions(commodityData.materials);
+            const costImpact = calculateCostImpact(commodityData.materials, predictions, currentDevice);
+
+            const exportData = {
+                timestamp: new Date().toISOString(),
+                device: deviceMaterials[currentDevice].name,
+                materials: commodityData.materials,
+                predictions: predictions,
+                costAnalysis: costImpact
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `commodity_data_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Export to CSV
+        function exportToCSV() {
+            const predictions = calculatePredictions(commodityData.materials);
+            
+            let csv = 'Material,Current Month (USD/kg),Previous Month (USD/kg),Same Month Last Year (USD/kg),Predicted Next Month (USD/kg)\n';
+            
+            commodityData.materials.forEach(material => {
+                csv += `${material.name},${material.currentMonth},${material.previousMonth},${material.sameMonthLastYear},${predictions[material.name]}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `commodity_prices_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            refreshData();
+        });
+    </script>
+</body>
+</html>
